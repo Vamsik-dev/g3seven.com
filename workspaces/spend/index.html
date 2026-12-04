@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spend Analytics · Sample workspace · G3 SEVEN</title>
-<meta name="description" content="A sample workspace on synthetic data: spend analytics, purchase order hygiene, spend classification and a procurement data model.">
+<meta name="description" content="A sample workspace on synthetic data: spend analytics across finance sources, budget versus actual, spend classification and a spend data model.">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
 
 <section class="panel" id="p-spend" hidden style="padding:0">
   <div class="ws-intro">
-    <div><h2>Spend analytics <span class="mono" style="color:var(--ink-3);font-weight:400">· Northbridge Manufacturing, fictional</span></h2><p>Twelve months of purchase order lines from one ERP, classified into a category taxonomy. Click a category to filter.</p></div>
+    <div><h2>Spend analytics <span class="mono" style="color:var(--ink-3);font-weight:400">· Northbridge Manufacturing, fictional</span></h2><p>This year's spend from AP invoices, corporate cards and expense reports, brought into one model and classified into a category taxonomy. Click a category to filter.</p></div>
     <div class="filters">
       <label>Business unit<select id="f-bu"></select></label>
       <label>Category<select id="f-cat"></select></label>
@@ -28,29 +28,29 @@
   </div>
   <div class="grid g-4" id="kpis"></div>
   <div class="grid g-2" style="margin-top:16px">
-    <div class="card"><h3>Spend by category</h3><p class="sub">Classified spend, last 12 months</p><div id="by-cat"></div></div>
-    <div class="card"><h3>Monthly spend</h3><p class="sub">Purchase order value by order month</p><div id="by-month"></div></div>
+    <div class="card"><h3>Spend by category</h3><p class="sub">Classified spend, year to date</p><div id="by-cat"></div></div>
+    <div class="card"><h3>Monthly spend</h3><p class="sub">Spend by posting month</p><div id="by-month"></div></div>
   </div>
   <div class="grid g-3-1" style="margin-top:16px">
-    <div class="card"><h3>Top suppliers</h3><p class="sub">For the current selection</p><div id="sup"></div></div>
-    <div class="card"><h3>Concentration</h3><p class="sub">How much spend sits with the top suppliers</p><div id="conc"></div></div>
+    <div class="card"><h3>Top payees</h3><p class="sub">For the current selection</p><div id="pay"></div></div>
+    <div class="card"><h3>By business unit</h3><p class="sub">Click a business unit to filter</p><div id="by-bu"></div></div>
   </div>
 </section>
 
-<section class="panel" id="p-hygiene" hidden style="padding:0">
+<section class="panel" id="p-budget" hidden style="padding:0">
   <div class="ws-intro">
-    <div><h2>Purchase order hygiene</h2><p>Open purchase orders with no receipt activity hold budget the business could use. Select stale orders and propose them for closure; the released amount updates as you go.</p></div>
-    <div class="filters"><label>No receipt for<select id="h-age"><option value="90">90+ days</option><option value="180">180+ days</option><option value="270">270+ days</option></select></label></div>
+    <div><h2>Budget vs actual</h2><p>Closed months, January to November, against the annual budget phased evenly. Select a category to see how its spend moved month by month.</p></div>
+    <div class="filters"><label>Business unit<select id="b-bu"></select></label></div>
   </div>
-  <div class="grid g-4" id="h-kpis"></div>
-  <div class="grid g-1-2" style="margin-top:16px">
-    <div class="card"><h3>Open balance by age</h3><p class="sub">Days since the last receipt on the order</p><div id="h-age-bars"></div></div>
-    <div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h3>Stale open orders</h3><p class="sub" id="h-sub"></p></div><div style="display:flex;gap:8px"><button class="btn-s" id="h-all">Select all</button><button class="btn-s primary" id="h-close" disabled>Propose closure</button></div></div><div id="h-table"></div></div>
+  <div class="grid g-4" id="b-kpis"></div>
+  <div class="grid g-2" style="margin-top:16px">
+    <div class="card"><h3>By category</h3><p class="sub">Largest overspend first</p><div id="b-table"></div></div>
+    <div class="card"><h3 id="b-title">By month</h3><p class="sub">Bars: actual · dashed line: monthly budget</p><div id="b-chart"></div></div>
   </div>
 </section>
 
 <section class="panel" id="p-classify" hidden style="padding:0">
-  <div class="ws-intro"><div><h2>Spend classification</h2><p>Purchase order lines arrive with free-text descriptions. Keyword rules map them to categories; anything unmatched is invisible to spend analysis. Apply a suggested rule or write your own and watch coverage change.</p></div></div>
+  <div class="ws-intro"><div><h2>Spend classification</h2><p>Spend lines arrive with free-text descriptions. Keyword rules map them to categories; anything unmatched is invisible to spend analysis. Apply a suggested rule or write your own and watch coverage change.</p></div></div>
   <div class="grid g-4" id="c-kpis"></div>
   <div class="grid g-2" style="margin-top:16px">
     <div class="card"><h3>Rules</h3><p class="sub">Keyword in description → category</p><div id="c-rules"></div>
@@ -61,7 +61,7 @@
 </section>
 
 <section class="panel" id="p-model" hidden style="padding:0">
-  <div class="ws-intro"><div><h2>Data model</h2><p>A spend model at the grain of a purchase order line, with the dimensions every spend question needs. Select a table to see its columns.</p></div></div>
+  <div class="ws-intro"><div><h2>Data model</h2><p>One spend fact at the grain of a single line from any source, a budget fact beside it, and shared dimensions. Select a table to see its columns.</p></div></div>
   <div class="grid g-3-1">
     <div class="card"><div id="erd"></div></div>
     <div class="card"><h3 id="ent-title"></h3><p class="sub" id="ent-sub"></p><div id="ent-cols"></div></div>
