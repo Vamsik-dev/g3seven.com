@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration Workbench · Sample workspace · G3 SEVEN</title>
+<meta name="description" content="A sample workspace on synthetic data: pick a source, inspect mappings and transformation rules, and run a test load.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/ws.css">
+</head>
+<body class="ws">
+<header class="ws-top"></header>
+<main class="ws-main">
+  <div class="ws-intro">
+    <div><h2>Integration Workbench</h2><p>Three sources feeding one target platform. Pick a source, check how each field is mapped and transformed, then run a test load and see exactly why records fail.</p></div>
+    <div class="filters"><label>Source<select id="src"></select></label></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><div id="flow"></div></div>
+
+<section class="panel" id="p-load" hidden style="padding:0">
+  <div class="grid g-4" id="kpis"></div>
+  <div class="grid g-1-2" style="margin-top:16px">
+    <div class="card"><h3>Failures by rule</h3><p class="sub">Click a rule to see only its exceptions</p><div id="by-rule"></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3>Exceptions</h3><p class="sub" id="exc-sub">Run a test load to see results</p></div><button class="btn-s primary" id="run">Run test load</button></div><div id="exc"></div></div>
+  </div>
+  <div class="grid g-2" style="margin-top:16px" id="detail" hidden>
+    <div class="card"><h3>Source record</h3><p class="sub" id="d-sub"></p><pre class="code" id="d-src"></pre></div>
+    <div class="card"><h3>Transformed for target</h3><p class="sub">Fields that failed a rule are listed below</p><pre class="code" id="d-tgt"></pre><div id="d-errs" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-mapping" hidden style="padding:0">
+  <div class="card"><h3>Field mapping</h3><p class="sub">Source field, target field, and the transformation applied on the way</p><div id="map"></div></div>
+</section>
+
+<section class="panel" id="p-rules" hidden style="padding:0">
+  <div class="card"><h3>Validation rules</h3><p class="sub">Switch a rule off and re-run the test load to see its effect</p><div id="rules"></div></div>
+</section>
+</main>
+<script src="/assets/ws.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

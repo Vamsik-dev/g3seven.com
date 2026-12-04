@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Business Operations · Sample workspace · G3 SEVEN</title>
+<meta name="description" content="A sample workspace on synthetic data: orders, inventory, receivables and cash in one place for a small business.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/ws.css">
+</head>
+<body class="ws">
+<header class="ws-top"></header>
+<main class="ws-main">
+  <div class="ws-intro">
+    <div><h2>Harbor &amp; Pine Home Goods <span class="mono" style="color:var(--ink-3);font-weight:400">· fictional business</span></h2><p>A small wholesaler that outgrew spreadsheets but doesn't need a full ERP. Ship an order and stock moves; record a payment and the cash forecast changes. Changes reset when you reload.</p></div>
+  </div>
+
+<section class="panel" id="p-overview" hidden style="padding:0">
+  <div class="grid g-4" id="kpis"></div>
+  <div class="grid g-3-1" style="margin-top:16px">
+    <div class="card"><h3>Weekly sales</h3><p class="sub">Last 12 weeks, shipped orders</p><div id="sales"></div></div>
+    <div class="card"><h3>Needs attention</h3><p class="sub">What to act on today</p><div id="attn"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-orders" hidden style="padding:0">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <div class="seg" id="o-seg"></div>
+      <input type="search" id="o-q" placeholder="Search order or customer" aria-label="Search orders">
+    </div>
+    <div id="orders"></div>
+  </div>
+  <div class="card" style="margin-top:16px" id="o-detail" hidden></div>
+</section>
+
+<section class="panel" id="p-inventory" hidden style="padding:0">
+  <div class="card"><h3>Stock</h3><p class="sub">Available = on hand − committed to open orders. Reorder when available falls below the reorder point.</p><div id="inv"></div></div>
+</section>
+
+<section class="panel" id="p-receivables" hidden style="padding:0">
+  <div class="grid g-1-2">
+    <div class="card"><h3>Ageing</h3><p class="sub">Open invoices by days past due</p><div id="aging"></div></div>
+    <div class="card"><h3>Open invoices</h3><p class="sub">Record a payment to clear an invoice</p><div id="ar"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-cash" hidden style="padding:0">
+  <div class="ws-intro" style="margin-bottom:12px">
+    <div><p>Eight-week view: expected collections from open invoices, minus known outgoings.</p></div>
+    <div class="filters"><label>Customers pay late by<select id="delay"><option value="0">On time</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div>
+  </div>
+  <div class="grid g-3-1">
+    <div class="card"><h3>Cash forecast</h3><p class="sub">Bars: money in and out per week · line: closing balance</p><div id="cash"></div></div>
+    <div class="card"><h3>Lowest point</h3><p class="sub">Across the next eight weeks</p><div id="cash-low"></div></div>
+  </div>
+</section>
+</main>
+<script src="/assets/ws.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

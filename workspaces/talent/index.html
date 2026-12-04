@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Acquisition Analytics · Sample workspace · G3 SEVEN</title>
+<meta name="description" content="A sample workspace on synthetic data: source-to-target mapping, a data model and hiring analytics built from two ATS exports.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/ws.css">
+</head>
+<body class="ws">
+<header class="ws-top"></header>
+<main class="ws-main">
+
+<section class="panel" id="p-analytics" hidden style="padding:0">
+  <div class="ws-intro">
+    <div><h2>Hiring analytics</h2><p>Built on the unified model below, from two applicant tracking systems that never agreed on a field name. Click a source to filter by it.</p></div>
+    <div class="filters">
+      <label>Department<select id="f-dept"></select></label>
+      <label>Source<select id="f-src"></select></label>
+      <label>Quarter<select id="f-q"></select></label>
+      <button class="btn-s" id="f-reset">Reset</button>
+    </div>
+  </div>
+  <div class="grid g-4" id="kpis"></div>
+  <div class="grid g-2" style="margin-top:16px">
+    <div class="card"><h3>Recruitment funnel</h3><p class="sub">Applications reaching each stage, with stage-to-stage conversion</p><div id="funnel"></div></div>
+    <div class="card"><h3>Source effectiveness</h3><p class="sub">Where hires actually come from. Click a row to filter.</p><div id="sources"></div></div>
+  </div>
+  <div class="grid g-1-2" style="margin-top:16px">
+    <div class="card"><h3>Pipeline ageing</h3><p class="sub">Active candidates by days in their current stage</p><div id="ageing"></div></div>
+    <div class="card"><h3>Hires by month</h3><p class="sub">Hires and median days from application to hire</p><div id="trend"></div><div id="trend2" style="margin-top:8px"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Recruiter view</h3><p class="sub">Workload and outcomes per recruiter for the current selection</p><div id="recruiters"></div></div>
+</section>
+
+<section class="panel" id="p-mapping" hidden style="padding:0">
+  <div class="ws-intro">
+    <div><h2>Source-to-target mapping</h2><p>Each source field, where it lands in the model, and the rule that gets it there. Select a row to see real sample values before and after.</p></div>
+    <div class="seg" id="sys-seg"><button aria-pressed="true" data-sys="A">ATS A · CSV export</button><button aria-pressed="false" data-sys="B">ATS B · API JSON</button></div>
+  </div>
+  <div class="grid g-3-1">
+    <div class="card"><div id="map-table"></div></div>
+    <div class="card"><h3 id="map-title">Sample values</h3><p class="sub" id="map-sub">Select a mapping row</p><div id="map-sample"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-model" hidden style="padding:0">
+  <div class="ws-intro"><div><h2>Data model</h2><p>One fact table at the grain of a single application, with conformed dimensions both sources map into. Select a table to see its columns.</p></div></div>
+  <div class="grid g-3-1">
+    <div class="card"><div id="erd"></div></div>
+    <div class="card"><h3 id="ent-title">fact_application</h3><p class="sub" id="ent-sub"></p><div id="ent-cols"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-raw" hidden style="padding:0">
+  <div class="ws-intro"><div><h2>Raw sources</h2><p>What arrives before any modelling: different column names, status codes, date formats and source labels for the same thing.</p></div></div>
+  <div class="grid g-2">
+    <div class="card"><h3>ATS A · CSV export</h3><p class="sub">First 6 rows</p><pre class="code" id="raw-a"></pre></div>
+    <div class="card"><h3>ATS B · API JSON</h3><p class="sub">First 2 records</p><pre class="code" id="raw-b"></pre></div>
+  </div>
+</section>
+
+</main>
+<script src="/assets/ws.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
