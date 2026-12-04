@@ -1,4 +1,4 @@
-/* Procurement Intelligence: synthetic data only, state lives in memory */
+/* Spend Analytics: synthetic data only, state lives in memory */
 (function () {
   var $ = WS.$, $$ = WS.$$, r = WS.rng(4417);
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -222,6 +222,6 @@
     c.wrong = lines.filter(function (l) { return inYear(l) && l.cls && l.cls !== l.cat && list.some(function (x) { return x.cat === l.cls && l.desc.toLowerCase().indexOf(x.kw) >= 0; }); }).length;
     return "<p>Added " + list.length + " rules. Classified spend moved from " + WS.pct(c.cov0.spend) + ' to <b class="up">' + WS.pct(c.cov1.spend) + "</b>." + (c.wrong ? ' <span class="down">' + c.wrong + " lines were put in the wrong category</span> by the low-confidence rules." : "") + "</p>";
   }
-  WS.shell({ title: "Procurement Intelligence", tabs: [["scenario", "Guided scenario"], ["spend", "Spend"], ["hygiene", "PO hygiene"], ["classify", "Classification"], ["model", "Data model"]],
+  WS.shell({ title: "Spend Analytics", tabs: [["scenario", "Guided scenario"], ["spend", "Spend"], ["hygiene", "PO hygiene"], ["classify", "Classification"], ["model", "Data model"]],
     onTab: function (id) { ({ scenario: function () {}, spend: spend, hygiene: hygiene, classify: classifyView, model: model })[id](); } });
 })();
