@@ -217,6 +217,80 @@
   });
 
   function renderAll() { flow(result ? 3 : null); renderLoad(); renderMap(); renderRules(); $("#run").textContent = "Run test load"; }
-  WS.shell({ title: "Integration & Data Migration Workbench", tabs: [["load", "Test load"], ["mapping", "Mapping"], ["rules", "Rules"]], onTab: function (id) { if (id === "load") renderLoad(); } });
+
   renderAll();
+
+  /* ---------- guided scenario ---------- */
+  var HR0 = JSON.stringify(SOURCES[0].records);
+  function stat(v, l) { return "<div><b>" + v + "</b><span>" + l + "</span></div>"; }
+  function ready(res) { return res.rows.filter(function (x) { return !x.errs.some(function (e) { return e.rule.sev === "err"; }); }).length; }
+  WS.scenario($("#scenario"), {
+    title: "Migrating workers into the new ERP",
+    intro: "The HR system's worker file has to land in the new ERP's Worker object before the next test cycle. Four agents prepare it with you: profile the data, propose the mapping, check it against the rules, and run a test load.",
+    reset: function () { SOURCES[0].records = JSON.parse(HR0); cur = 0; off = {}; $("#src").selectedIndex = 0; result = null; ruleFilter = null; picked = null; renderAll(); },
+    steps: [
+      { label: "Profile", agent: "Profiling agent", working: "Reading 32 records from the HR system file",
+        say: function (c) {
+          var S = SOURCES[cur], R = S.records, T = R.map(S.transform), cnt = {};
+          c.r0 = run(); c.ready0 = ready(c.r0); c.total = R.length;
+          R.forEach(function (x) { if (x.EMP_NO) cnt[x.EMP_NO] = (cnt[x.EMP_NO] || 0) + 1; });
+          c.p = [
+            ["EMP_NO", R.filter(function (x) { return !x.EMP_NO; }).length + " blank, " + Object.keys(cnt).filter(function (k) { return cnt[k] > 1; }).length + " duplicated"],
+            ["FULL_NAME", R.filter(function (x) { return x.FULL_NAME.indexOf(",") < 0; }).length + " not in \"LAST, First\" form"],
+            ["HIRE_DT", "DD-MON-YY text; " + T.filter(function (t) { return !t.hire_date; }).length + " not a real date"],
+            ["DEPT_CODE", "codes not in target: " + (R.filter(function (x, k) { return !T[k].department; }).map(function (x) { return x.DEPT_CODE; }).filter(function (v, k, a) { return a.indexOf(v) === k; }).join(", ") || "none")],
+            ["EMAIL", T.filter(function (t) { return !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t.work_email); }).length + " malformed"],
+            ["FTE", R.filter(function (x) { var f = parseFloat(x.FTE); return !(f > 0 && f <= 1); }).length + " out of range"]
+          ];
+          return "<p>32 worker records, 7 fields. The structure is consistent, but a few values will not survive the load as they are. Here is what I found per field.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Field</th><th>Finding</th></tr></thead><tbody>' + c.p.map(function (x) { return "<tr><td><code>" + x[0] + "</code></td><td>" + WS.esc(x[1]) + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "Next step",
+        choices: [{ label: "Propose the mapping", run: function () { flow(1); return null; } }] },
+      { label: "Map", agent: "Mapping agent", working: "Matching source fields to the Worker object",
+        say: function () { return "<p>I matched all 7 fields to the Worker object. Five are straightforward. Two need a person's eye: the name split, because not every record uses a comma, and the manager link, because one manager number exists in neither the batch nor the target.</p>"; },
+        evidence: function () { var S = SOURCES[0]; return '<table class="t"><thead><tr><th>Source</th><th>Target</th><th>Transformation</th><th>Confidence</th></tr></thead><tbody>' + S.map.map(function (m) { var med = m[0] === "FULL_NAME" || m[0] === "MGR_EMP_NO"; return "<tr><td><code>" + m[0] + "</code></td><td><code>" + WS.esc(m[1]) + "</code></td><td>" + WS.esc(m[2]) + "</td><td>" + (med ? WS.st("warn", "Medium") : WS.st("ok", "High")) + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "Accept the mapping?",
+        choices: [
+          { label: "Accept, and flag the two medium ones for review", run: function (c) { c.flagged = 2; return "<p>Mapping accepted. FULL_NAME and MGR_EMP_NO are flagged for the HR data owner to confirm.</p>"; } },
+          { label: "Accept all as proposed", run: function (c) { c.flagged = 0; return "<p>Mapping accepted as proposed.</p>"; } }
+        ] },
+      { label: "Validate", agent: "Validation agent", working: "Running 8 validation rules on the mapped records",
+        say: function (c) {
+          var res = run(), f = res.rows.filter(function (x) { return x.errs.length; });
+          c.byRule = res.rules.map(function (r) { return { name: r.name, sev: r.sev, n: res.rows.filter(function (x) { return x.errs.some(function (e) { return e.rule === r; }); }).length }; }).filter(function (x) { return x.n; });
+          return "<p>" + f.length + " of 32 records break at least one rule. Two problems I can fix safely, with your approval:</p><p>1. <b>Department code MKT</b> (2 records) has no target department. HR's code list marks it as merged into Sales, so I propose mapping MKT to Sales.<br>2. <b>Worker 10205 appears twice.</b> I propose keeping the first record and holding the second for HR.</p><p>The rest (a bad date, a missing last name, malformed emails, an FTE of 1.5, an unknown manager, a blank ID) need the HR data owner. I won't guess.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Rule</th><th>Severity</th><th class="num">Records</th></tr></thead><tbody>' + c.byRule.map(function (x) { return "<tr><td>" + WS.esc(x.name) + "</td><td>" + (x.sev === "err" ? WS.st("err", "Blocks load") : WS.st("warn", "Warning")) + '</td><td class="num">' + x.n + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "Which fixes do you approve?",
+        choices: [
+          { label: "Approve both fixes; send the rest to HR", run: function (c) { return fix(c, true, true); } },
+          { label: "Approve the duplicate hold only", run: function (c) { return fix(c, false, true); } },
+          { label: "Fix nothing; send everything to HR", run: function (c) { return fix(c, false, false); } }
+        ] },
+      { label: "Test load", agent: "Load agent", working: "Preparing the test load",
+        say: function () { return "<p>The batch is staged for the Worker object in the test environment. Records that still break an error rule will be held back; warnings load with a flag.</p>"; },
+        ask: "Run it?",
+        choices: [{ label: "Run the test load", run: function (c) {
+          flow(3); result = run(); renderLoad(); c.res = result; c.ready1 = ready(result);
+          var held = c.res.rows.length - c.ready1;
+          return '<p>Loaded <b class="up">' + c.ready1 + " of " + c.res.rows.length + "</b> records. " + held + " held back with their reasons attached for HR.</p>";
+        } }] }
+    ],
+    summary: function (c) {
+      var warn = c.res.rows.filter(function (x) { return x.errs.length && !x.errs.some(function (e) { return e.rule.sev === "err"; }); }).length;
+      return '<div class="sc-stats">' + stat(Math.round(100 * c.ready0 / c.total) + "% → " + Math.round(100 * c.ready1 / c.res.rows.length) + "%", "records ready to load") + stat(c.fixes, "fixes you approved") + stat(c.res.rows.length - c.ready1, "records routed to HR") + stat(warn + (c.flagged ? " + " + c.flagged : ""), c.flagged ? "warnings + mappings to confirm" : "loaded with warnings") + "</div>" +
+        "<p>Every change was either a rule you approved or something handed to the data owner with its reason. The Test load, Mapping and Rules tabs show the final state; open Test load to inspect any held record.</p>" +
+        '<p class="note">In an engagement, the same flow runs every test cycle against your real extracts, so readiness is measured, not guessed, well before cutover.</p>';
+    }
+  });
+  function fix(c, mkt, dup) {
+    var R = SOURCES[0].records; c.fixes = 0;
+    if (mkt) { R.forEach(function (x) { if (x.DEPT_CODE === "MKT") x.DEPT_CODE = "SLS"; }); c.fixes++; }
+    if (dup) { var seen = {}; SOURCES[0].records = R.filter(function (x) { if (!x.EMP_NO) return true; if (seen[x.EMP_NO]) return false; seen[x.EMP_NO] = 1; return true; }); c.fixes++; }
+    flow(2); result = null; renderAll(); flow(2);
+    var res = run();
+    return "<p>" + (c.fixes ? c.fixes + " fix" + (c.fixes > 1 ? "es" : "") + " applied in staging; the source file is unchanged. " : "No fixes applied. ") + "Records ready now: <b" + (ready(res) > c.ready0 ? ' class="up"' : "") + ">" + ready(res) + " of " + res.rows.length + "</b> (was " + c.ready0 + " of " + c.total + ").</p>";
+  }
+  WS.shell({ title: "Integration & Data Migration Workbench", tabs: [["scenario", "Guided scenario"], ["load", "Test load"], ["mapping", "Mapping"], ["rules", "Rules"]], onTab: function (id) { if (id === "load") renderLoad(); } });
 })();

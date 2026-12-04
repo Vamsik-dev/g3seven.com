@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Integration Workbench · Sample workspace · G3 SEVEN</title>
+<title>Integration & Data Migration Workbench · Sample workspace · G3 SEVEN</title>
 <meta name="description" content="A sample workspace on synthetic data: pick a source, inspect mappings and transformation rules, and run a test load.">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +19,8 @@
     <div class="filters"><label>Source<select id="src"></select></label></div>
   </div>
   <div class="card" style="margin-bottom:16px"><div id="flow"></div></div>
+
+<section class="panel" id="p-scenario" hidden style="padding:0"><div id="scenario"></div></section>
 
 <section class="panel" id="p-load" hidden style="padding:0">
   <div class="grid g-4" id="kpis"></div>
@@ -41,6 +43,7 @@
 </section>
 </main>
 <script src="/assets/ws.js"></script>
+<script src="/assets/agent.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

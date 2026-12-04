@@ -166,6 +166,62 @@
     WS.table($("#ent-cols"), [{ h: "Column", f: function (c) { return "<code>" + WS.esc(c.replace(/ (PK|FK)$/, "")) + "</code>"; } }, { h: "", f: function (c) { var m = c.match(/ (PK|FK)$/); return m ? '<span class="mono">' + m[1] + "</span>" : ""; } }], ENT[ent][1]);
   }
 
-  WS.shell({ title: "Procurement Intelligence", tabs: [["spend", "Spend"], ["hygiene", "PO hygiene"], ["classify", "Classification"], ["model", "Data model"]],
-    onTab: function (id) { ({ spend: spend, hygiene: hygiene, classify: classifyView, model: model })[id](); } });
+
+  /* ---------- guided scenario ---------- */
+  var RULES0 = rules.slice();
+  function pctOf(a, b) { return b ? a / b : 0; }
+  function covStats() { var A = lines.filter(inYear), un = A.filter(function (l) { return !l.cls; }); return { lines: 1 - pctOf(un.length, A.length), spend: 1 - pctOf(sum(un), sum(A)) }; }
+  function stat(v, l) { return "<div><b>" + v + "</b><span>" + l + "</span></div>"; }
+  WS.scenario($("#scenario"), {
+    title: "Month-end spend review",
+    intro: "Two agents prepare the month-end review: one cleans up spend classification, one looks for purchase orders holding budget. They propose; you decide. Nothing changes in an ERP.",
+    reset: function () { rules.length = 0; RULES0.forEach(function (x) { rules.push(x); }); lines.forEach(function (l) { l.proposed = false; }); reclass(); },
+    steps: [
+      { label: "Classify spend", agent: "Classification agent", working: "Profiling unclassified purchase order lines",
+        say: function (c) {
+          var A = lines.filter(inYear), un = A.filter(function (l) { return !l.cls; });
+          c.cov0 = covStats();
+          c.cands = SUGGEST.concat([["services", "Professional services"], ["parts", "MRO"]]).map(function (s) {
+            var m = un.filter(function (l) { return l.desc.toLowerCase().indexOf(s[0]) >= 0; });
+            return { kw: s[0], cat: s[1], n: m.length, amt: sum(m), conf: pctOf(m.filter(function (l) { return l.cat === s[1]; }).length, m.length) };
+          }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.amt - a.amt; });
+          c.high = c.cands.filter(function (x) { return x.conf >= .9; });
+          return "<p><b>" + WS.pct(1 - c.cov0.spend) + "</b> of this year's spend (" + WS.money(sum(un)) + ") isn't classified, so it doesn't show up in any category report.</p><p>I found " + c.cands.length + " repeated terms that could become rules. " + c.high.length + " look reliable. " + (c.cands.length - c.high.length) + " don't: they match lines that belong to different categories.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Proposed rule</th><th class="num">Lines</th><th class="num">Spend</th><th class="num">Confidence</th></tr></thead><tbody>' + c.cands.map(function (x) { return "<tr><td><code>" + WS.esc(x.kw) + "</code> → " + WS.esc(x.cat) + '</td><td class="num">' + x.n + '</td><td class="num">' + WS.money(x.amt) + '</td><td class="num">' + (x.conf >= .9 ? WS.st("ok", WS.pct(x.conf)) : WS.st("warn", WS.pct(x.conf))) + "</td></tr>"; }).join("") + '</tbody></table><p class="note">Confidence = share of matching lines a buyer confirmed in a reviewed sample.</p>'; },
+        ask: "Which rules should go live?",
+        choices: [
+          { label: "Approve the reliable rules only", run: function (c) { return applyRules(c, c.high, false); } },
+          { label: "Approve every proposed rule", run: function (c) { return applyRules(c, c.cands.slice().sort(function (a, b) { return a.conf - b.conf; }), true); } },
+          { label: "Leave classification as it is", run: function (c) { c.cov1 = c.cov0; c.wrong = 0; c.ruleCount = 0; return "<p>No rules added. Unclassified spend stays out of category reporting this month.</p>"; } }
+        ] },
+      { label: "Free held budget", agent: "PO hygiene agent", working: "Checking receipt activity on open orders",
+        say: function (c) {
+          var S = lines.filter(function (l) { return l.open && !l.proposed && l.remaining > 0 && l.idle >= 180; });
+          c.small = S.filter(function (l) { return l.remaining < 25000; }); c.big = S.filter(function (l) { return l.remaining >= 25000; });
+          return "<p>" + S.length + " open orders have had no receipt for 180 days or more. Together they hold <b>" + WS.money(sum(S, "remaining")) + "</b> of budget.</p><p>" + c.small.length + " are under $25K and look safe to close (" + WS.money(sum(c.small, "remaining")) + "). " + c.big.length + " are larger (" + WS.money(sum(c.big, "remaining")) + "); a buyer should check those before anything is closed.</p>";
+        },
+        evidence: function (c) { var top = c.small.concat(c.big).sort(function (a, b) { return b.remaining - a.remaining; }).slice(0, 6); return '<table class="t"><thead><tr><th>Order</th><th>Supplier</th><th class="num">Idle</th><th class="num">Open balance</th></tr></thead><tbody>' + top.map(function (l) { return "<tr><td><code>" + l.po + "</code></td><td>" + WS.esc(l.sup) + '</td><td class="num">' + l.idle + ' days</td><td class="num">' + WS.money(l.remaining) + (l.remaining >= 25000 ? " " + WS.st("warn", "review") : "") + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "What should happen to the stale orders?",
+        choices: [
+          { label: "Propose closure for the small ones; send large ones to buyers", run: function (c) { c.small.forEach(function (l) { l.proposed = true; }); c.released = sum(c.small, "remaining"); c.review = c.big.length; return "<p>" + c.small.length + " orders proposed for closure, releasing <b class=\"up\">" + WS.money(c.released) + "</b> once buyers confirm. " + c.big.length + " larger orders sent to buyers with their history attached.</p>"; } },
+          { label: "Propose closure for all of them", run: function (c) { c.small.concat(c.big).forEach(function (l) { l.proposed = true; }); c.released = sum(c.small.concat(c.big), "remaining"); c.review = 0; return "<p>All " + (c.small.length + c.big.length) + " proposed for closure (" + WS.money(c.released) + "). Some large orders may still be expected; closing them without a buyer check risks re-raising them later.</p>"; } },
+          { label: "Leave them open", run: function (c) { c.released = 0; c.review = 0; return "<p>No change. The budget stays committed.</p>"; } }
+        ] }
+    ],
+    summary: function (c) {
+      spend(); hygiene(); classifyView();
+      return '<div class="sc-stats">' + stat(WS.pct(c.cov0.spend) + " → " + WS.pct(c.cov1.spend), "spend classified") + stat(c.ruleCount, "rules added") + stat(WS.money(c.released || 0), "budget proposed for release") + stat((c.review || 0) + (c.wrong ? " + " + c.wrong : ""), c.wrong ? "orders for buyer review + misclassified lines" : "orders for buyer review") + "</div>" +
+        "<p>" + (c.wrong ? "Approving every rule classified " + c.wrong + " lines into the wrong category. A person would need to correct those before the numbers are trusted." : "Every change was either reliable or routed to a person.") + " The Spend, PO hygiene and Classification tabs now reflect your decisions.</p>" +
+        '<p class="note">In an engagement, these agents run against your ERP extract with your taxonomy, and every change goes through your approval workflow.</p>';
+    }
+  });
+  function applyRules(c, list, all) {
+    list.forEach(function (x) { rules.push([x.kw, x.cat]); }); reclass();
+    c.cov1 = covStats(); c.ruleCount = list.length;
+    c.wrong = lines.filter(function (l) { return inYear(l) && l.cls && l.cls !== l.cat && list.some(function (x) { return x.cat === l.cls && l.desc.toLowerCase().indexOf(x.kw) >= 0; }); }).length;
+    return "<p>Added " + list.length + " rules. Classified spend moved from " + WS.pct(c.cov0.spend) + ' to <b class="up">' + WS.pct(c.cov1.spend) + "</b>." + (c.wrong ? ' <span class="down">' + c.wrong + " lines were put in the wrong category</span> by the low-confidence rules." : "") + "</p>";
+  }
+  WS.shell({ title: "Procurement Intelligence", tabs: [["scenario", "Guided scenario"], ["spend", "Spend"], ["hygiene", "PO hygiene"], ["classify", "Classification"], ["model", "Data model"]],
+    onTab: function (id) { ({ scenario: function () {}, spend: spend, hygiene: hygiene, classify: classifyView, model: model })[id](); } });
 })();

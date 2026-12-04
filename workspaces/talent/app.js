@@ -164,6 +164,73 @@
     WS.table($("#ent-cols"), [{ h: "Column", f: function (c) { return "<code>" + WS.esc(c.replace(/ (PK|FK)$/, "")) + "</code>"; } }, { h: "", f: function (c) { var m = c.match(/ (PK|FK)$/); return m ? '<span class="mono">' + m[1] + "</span>" : ""; } }], ENT[ent][1]);
   }
 
-  WS.shell({ title: "Talent Acquisition Analytics", tabs: [["analytics", "Analytics"], ["mapping", "Source-to-target mapping"], ["model", "Data model"], ["raw", "Raw sources"]] });
+
+  /* ---------- guided scenario ---------- */
+  function stat(v, l) { return "<div><b>" + v + "</b><span>" + l + "</span></div>"; }
+  WS.scenario($("#scenario"), {
+    title: "Candidates are stalling",
+    intro: "Hiring managers say roles feel slow to fill. Three agents work through the hiring data with you: what is actually slow, where candidates are stuck, and whether the sourcing mix is right. Projections are estimates from this sample's own conversion rates.",
+    steps: [
+      { label: "Diagnose", agent: "Hiring analytics agent", working: "Comparing time-to-hire across quarters",
+        say: function (c) {
+          var hires = apps.filter(function (a) { return a.reached === 4; });
+          c.q = ["Q2", "Q3", "Q4"].map(function (q) { var h = hires.filter(function (a) { return quarter(a.hireMonth) === q; }); return { q: q, n: h.length, med: Math.round(WS.median(h.map(function (a) { return a.tth; }))) }; });
+          var act = apps.filter(function (a) { return a.active; }); c.idle = act.filter(function (a) { return a.age > 30; });
+          c.byStage = STAGES.slice(0, 4).map(function (st, k) { return { st: st, n: c.idle.filter(function (a) { return a.reached === k; }).length }; }).sort(function (a, b) { return b.n - a.n; });
+          var up = c.q[2].med - c.q[0].med;
+          return "<p>Median time-to-hire is <b>" + c.q[2].med + " days</b> for hires so far in Q4" + (up > 2 ? ", up from " + c.q[0].med + " in Q2." : ", about the same as Q2 (" + c.q[0].med + "). Candidates who get through are not getting slower.") + "</p><p>The risk is in the pipeline: <b>" + c.idle.length + " active candidates</b> have had no movement for more than 30 days, most of them at the <b>" + c.byStage[0].st + "</b> stage. Each of those is a likely drop-out or a late hire.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Hire quarter</th><th class="num">Hires</th><th class="num">Median days</th></tr></thead><tbody>' + c.q.map(function (x) { return "<tr><td>" + x.q + '</td><td class="num">' + x.n + '</td><td class="num">' + x.med + "</td></tr>"; }).join("") + '</tbody></table><p class="note">Idle 30+ days by stage: ' + c.byStage.map(function (x) { return x.st + " " + x.n; }).join(" · ") + "</p>"; },
+        ask: "Next step",
+        choices: [{ label: "Find where candidates are stuck", run: function () { return null; } }] },
+      { label: "Unblock pipeline", agent: "Pipeline agent", working: "Looking at workload and idle candidates per recruiter",
+        say: function (c) {
+          c.rec = RECRUITERS.map(function (rc) { var x = apps.filter(function (a) { return a.active && a.recruiter === rc; }); return { rc: rc, active: x.length, idle: x.filter(function (a) { return a.age > 30; }).length }; });
+          c.busy = c.rec.slice().sort(function (a, b) { return b.idle - a.idle; })[0]; c.light = c.rec.slice().sort(function (a, b) { return a.active - b.active; })[0];
+          c.stage = c.byStage[0].st; c.atStage = c.byStage[0].n;
+          return "<p><b>" + c.busy.rc + "</b> holds the most idle candidates (" + c.busy.idle + ") while <b>" + c.light.rc + "</b> has the lightest load (" + c.light.active + " active).</p><p>" + c.atStage + " idle candidates are sitting at <b>" + c.stage + "</b>, the biggest backlog. Auto-scheduling those conversations and reminding their owners usually clears a large share.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Recruiter</th><th class="num">Active</th><th class="num">Idle 30+ days</th></tr></thead><tbody>' + c.rec.map(function (x) { return "<tr><td>" + x.rc + '</td><td class="num">' + x.active + '</td><td class="num">' + (x === c.busy ? WS.st("warn", x.idle) : x.idle) + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "What should we do?",
+        choices: [
+          { label: "Both: rebalance requisitions and clear the stage backlog", run: function (c) { return unblock(c, true, true); } },
+          { label: "Rebalance requisitions only", run: function (c) { return unblock(c, true, false); } },
+          { label: "Clear the stage backlog only", run: function (c) { return unblock(c, false, true); } },
+          { label: "Leave it", run: function (c) { return unblock(c, false, false); } }
+        ] },
+      { label: "Tune sourcing", agent: "Sourcing agent", working: "Comparing source volume with hire rate",
+        say: function (c) {
+          c.src = Object.keys(SRC).map(function (k) { var x = apps.filter(function (a) { return a.source === k; }), h = x.filter(function (a) { return a.reached === 4; }).length; return { k: k, vol: apps.filter(function (a) { return a.source === k && a.month >= 6; }).length / 2, rate: h / Math.max(1, x.length) }; });
+          c.base = c.src.reduce(function (s, x) { return s + x.vol * x.rate; }, 0);
+          var jb = c.src.filter(function (x) { return x.k === "Job board"; })[0], best = c.src.slice().sort(function (a, b) { return b.rate - a.rate; })[0];
+          return "<p>Job boards bring the most applications (" + Math.round(jb.vol) + " a quarter) but convert at only <b>" + WS.pct(jb.rate) + "</b>. " + best.k + " converts at <b>" + WS.pct(best.rate) + "</b>.</p><p>Moving some job-board effort into referrals and the careers site should lift hires without more volume. At today's mix, the model expects about <b>" + c.base.toFixed(1) + " hires a quarter</b>.</p>";
+        },
+        evidence: function (c) { return '<table class="t"><thead><tr><th>Source</th><th class="num">Applications / quarter</th><th class="num">Hire rate</th></tr></thead><tbody>' + c.src.map(function (x) { return "<tr><td>" + x.k + '</td><td class="num">' + Math.round(x.vol) + '</td><td class="num">' + WS.pct(x.rate) + "</td></tr>"; }).join("") + "</tbody></table>"; },
+        ask: "How much job-board volume should move to referrals and the careers site?",
+        choices: [
+          { label: "Move 25%", run: function (c) { return shift(c, .25); } },
+          { label: "Move 10%", run: function (c) { return shift(c, .10); } },
+          { label: "Keep the current mix", run: function (c) { return shift(c, 0); } }
+        ] }
+    ],
+    summary: function (c) {
+      return '<div class="sc-stats">' + stat(c.q[2].med + " days", "median time-to-hire, Q4") + stat(c.idle.length + " → " + c.idle1, "idle candidates (projected)") + stat(c.base.toFixed(1) + " → " + c.after.toFixed(1), "hires per quarter (projected)") + stat(c.actions, "actions taken") + "</div>" +
+        "<p>The problem is stalled candidates early in the pipeline, not slower offers. " + (c.idle1 < c.idle.length ? "Your actions should clear about " + (c.idle.length - c.idle1) + " stalled candidates in the next few weeks." : "Without action, stalled candidates keep ageing out.") + (c.after > c.base ? " The sourcing shift adds roughly " + (c.after - c.base).toFixed(1) + " hires a quarter, assuming referral quality holds at higher volume." : "") + "</p>" +
+        '<p class="note">In an engagement, this runs on your own ATS data through the same mapping and model shown in the other tabs, with targets you set.</p>';
+    }
+  });
+  function unblock(c, rebal, chase) {
+    var cleared = (rebal ? Math.round(c.busy.idle * .5) : 0) + (chase ? Math.round(c.atStage * .45) : 0);
+    c.idle1 = Math.max(0, c.idle.length - cleared); c.actions = (rebal ? 1 : 0) + (chase ? 1 : 0);
+    if (!cleared) return "<p>No change. " + c.idle.length + " candidates stay idle.</p>";
+    return "<p>" + (rebal ? "Half of " + c.busy.rc + "'s stalled requisitions move to " + c.light.rc + ". " : "") + (chase ? c.stage + " conversations are auto-scheduled and their owners reminded. " : "") + 'Projected idle candidates: <b class="up">' + c.idle.length + " → " + c.idle1 + "</b>.</p>";
+  }
+  function shift(c, f) {
+    var jb = c.src.filter(function (x) { return x.k === "Job board"; })[0], ref = c.src.filter(function (x) { return x.k === "Referral"; })[0], cs = c.src.filter(function (x) { return x.k === "Careers site"; })[0], moved = jb.vol * f;
+    c.after = c.base - moved * jb.rate + moved * .4 * ref.rate + moved * .6 * cs.rate;
+    if (f) c.actions = (c.actions || 0) + 1;
+    return f ? "<p>About " + Math.round(moved) + ' applications a quarter move from job boards (40% to referrals, 60% to the careers site). Projected hires: <b class="up">' + c.base.toFixed(1) + " → " + c.after.toFixed(1) + "</b> a quarter.</p>" : "<p>Mix unchanged at about " + c.base.toFixed(1) + " hires a quarter.</p>";
+  }
+  WS.shell({ title: "Talent Acquisition Analytics", tabs: [["scenario", "Guided scenario"], ["analytics", "Analytics"], ["mapping", "Source-to-target mapping"], ["model", "Data model"], ["raw", "Raw sources"]] });
   render(); renderMap(); renderModel();
 })();
