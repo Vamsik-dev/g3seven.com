@@ -119,9 +119,9 @@ section { padding: 96px 0; }
 @media (max-width: 560px) { .platforms { grid-template-columns: 1fr; } .platforms > div { border-right: 0; border-bottom: 1px solid var(--line); } }
 
 /* workspace cards */
-.ws-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-@media (max-width: 960px) { .ws-cards { grid-template-columns: 1fr; } }
-.ws-card { display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 14px; background: var(--dark-2); border: 1px solid #2a2e34; text-decoration: none; color: #eceae5; transition: transform .3s var(--ease), border-color .3s; min-height: 340px; }
+.ws-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+@media (max-width: 760px) { .ws-cards { grid-template-columns: 1fr; } }
+.ws-card { display: flex; flex-direction: column; gap: 14px; padding: 26px; border-radius: 14px; background: var(--dark-2); border: 1px solid #2a2e34; text-decoration: none; color: #eceae5; transition: transform .3s var(--ease), border-color .3s; min-height: 300px; }
 .ws-card:hover, .ws-card:focus-visible { transform: translateY(-4px); border-color: #4a4f57; }
 .ws-card .idx { color: #8a8f97; display: flex; justify-content: space-between; }
 .ws-card .tag { color: #f2a59f; }
