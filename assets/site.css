@@ -208,3 +208,22 @@ footer .legal { grid-column: 1 / -1; border-top: 1px solid #2a2e34; padding-top:
   .hero-art .flow { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* accelerators */
+.acc { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; padding: 64px 0; border-top: 1px solid var(--line); }
+.acc:first-child { border-top: 0; padding-top: 24px; }
+.acc .idx { color: var(--ink-3); }
+.acc h2 { font-size: clamp(30px, 3.2vw, 42px); letter-spacing: -.03em; line-height: 1.08; margin-top: 12px; }
+.acc-line { font-size: 19px; color: var(--ink-2); margin: 14px 0 0; max-width: 26em; }
+.acc-body { display: grid; gap: 28px; }
+.acc-body h3 { font-size: 17px; margin-bottom: 8px; }
+.acc-body p { margin: 0; color: var(--ink-2); }
+.acc-body ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.acc-body li { padding-left: 18px; position: relative; color: var(--ink-2); font-size: 16px; }
+.acc-body li::before { content: ""; position: absolute; left: 0; top: .72em; width: 8px; height: 1px; background: var(--ink-3); }
+.acc-pkg { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 10px; padding: 20px 22px; }
+.acc-pkg .mono { color: var(--ink-3); text-transform: uppercase; letter-spacing: .1em; }
+.acc-pkg h3 { font-size: 20px; margin: 6px 0 12px; }
+@media (max-width: 900px) { .acc { grid-template-columns: 1fr; gap: 28px; padding: 48px 0; } }
+@media (max-width: 900px) { .models[style] { grid-template-columns: 1fr 1fr !important; } }
+@media (max-width: 560px) { .models[style] { grid-template-columns: 1fr !important; } }

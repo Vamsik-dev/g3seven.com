@@ -2,7 +2,7 @@
 (function () {
   var EMAIL = ["hello", "g3seven.com"].join("@"); /* joined here so the address is not in page source */
   var page = document.body.getAttribute("data-page") || "";
-  var NAV = [["services", "/services/", "Services"], ["workspaces", "/workspaces/", "Workspaces"], ["about", "/about/", "About"]];
+  var NAV = [["services", "/services/", "Services"], ["accelerators", "/accelerators/", "Accelerators"], ["about", "/about/", "About"]];
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 
@@ -22,9 +22,9 @@
   if (foot) {
     foot.innerHTML = '<div class="wrap"><div><a class="brand" href="/"><img src="/assets/logo.png" alt="" width="38" height="28"><span>G3 SEVEN Technologies</span></a>' +
       '<p style="max-width:24em;margin:16px 0 0">Enterprise technology, built, transformed and delivered.</p></div>' +
-      '<div><h4>Company</h4><ul><li><a href="/services/">Services</a></li><li><a href="/workspaces/">Workspaces</a></li><li><a href="/about/">About</a></li><li><a href="/contact/">Contact</a></li></ul></div>' +
+      '<div><h4>Company</h4><ul><li><a href="/services/">Services</a></li><li><a href="/accelerators/">Solution accelerators</a></li><li><a href="/about/">About</a></li><li><a href="/contact/">Contact</a></li></ul></div>' +
       '<div><h4>Get in touch</h4><ul><li><a data-email data-show href="/contact/">email</a></li><li>Dallas, USA</li><li>Hyderabad, India</li></ul></div>' +
-      '<div class="legal mono"><span>© ' + new Date().getFullYear() + ' G3 SEVEN Technologies</span><span>Sample workspaces use synthetic data.</span></div></div>';
+      '<div class="legal mono"><span>© ' + new Date().getFullYear() + ' G3 SEVEN Technologies</span><span>Accelerator samples use synthetic data.</span></div></div>';
   }
 
   $$("[data-email]").forEach(function (a) { a.href = "mailto:" + EMAIL; if (a.hasAttribute("data-show")) a.textContent = EMAIL; });

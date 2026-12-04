@@ -217,6 +217,6 @@
   });
 
   function renderAll() { flow(result ? 3 : null); renderLoad(); renderMap(); renderRules(); $("#run").textContent = "Run test load"; }
-  WS.shell({ title: "Integration Workbench", tabs: [["load", "Test load"], ["mapping", "Mapping"], ["rules", "Rules"]], onTab: function (id) { if (id === "load") renderLoad(); } });
+  WS.shell({ title: "Integration & Data Migration Workbench", tabs: [["load", "Test load"], ["mapping", "Mapping"], ["rules", "Rules"]], onTab: function (id) { if (id === "load") renderLoad(); } });
   renderAll();
 })();

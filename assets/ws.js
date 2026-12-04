@@ -19,7 +19,7 @@ var WS = (function () {
   function shell(o) {
     var top = $(".ws-top");
     top.innerHTML = '<div class="bar"><a class="brand" href="/"><img src="/assets/logo.png" alt="" width="30" height="22"><span>G3 SEVEN</span></a><span class="sep"></span><h1>' + esc(o.title) + '</h1>' +
-      '<span class="pill">Sample · synthetic data</span><div class="right"><a class="hide-sm" href="/workspaces/">All workspaces</a><a href="/contact/">Contact</a></div></div>' +
+      '<span class="pill">Sample · synthetic data</span><div class="right"><a class="hide-sm" href="/accelerators/">All accelerators</a><a href="/contact/">Contact</a></div></div>' +
       '<div class="ws-tabs" role="tablist">' + o.tabs.map(function (t, i) { return '<button role="tab" id="tab-' + t[0] + '" aria-controls="p-' + t[0] + '" aria-selected="' + (i === 0) + '"><span class="n">0' + (i + 1) + '</span>' + esc(t[1]) + "</button>"; }).join("") + "</div>";
     function show(id) {
       $$(".ws-tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.id === "tab-" + id); });
